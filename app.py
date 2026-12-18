@@ -127,6 +127,7 @@ ESCALATION_STATUSES = ["Open", "In Review", "Resolved"]
 # Lazy AWS Client Helpers (uses EC2 IAM Instance Profile automatically)
 # ---------------------------------------------------------------------------
 _dynamodb_resource = None
+_dynamodb_client = None
 _sns_client = None
 _use_local_mode: Optional[bool] = None
 
@@ -170,6 +171,16 @@ def get_dynamodb_resource():
         else:
             _dynamodb_resource = boto3.resource("dynamodb", region_name=AWS_REGION)
     return _dynamodb_resource
+
+
+def get_dynamodb_client():
+    global _dynamodb_client
+    if _dynamodb_client is None:
+        if is_local_storage_mode():
+            _dynamodb_client = get_dynamodb_resource().meta.client
+        else:
+            _dynamodb_client = boto3.client("dynamodb", region_name=AWS_REGION)
+    return _dynamodb_client
 
 
 def get_sns_client():
@@ -401,6 +412,14 @@ def find_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
     return resp.get("Item")
 
 
+def _is_duplicate_email_tx_error(exc: ClientError) -> bool:
+    code = exc.response.get("Error", {}).get("Code", "")
+    if code != "TransactionCanceledException":
+        return False
+    reasons = [r.get("Code") for r in exc.response.get("CancellationReasons", [])]
+    return not reasons or "ConditionalCheckFailed" in reasons
+
+
 def create_user_transactionally(
     full_name: str,
     email: str,
@@ -439,11 +458,11 @@ def create_user_transactionally(
         "created_at": now_iso,
     }
 
-    ddb = get_dynamodb_resource()
+    ddb_client = get_dynamodb_client()
     serializer = TypeSerializer()
     serialized_lock = {k: serializer.serialize(v) for k, v in email_lock_item.items()}
     serialized_user = {k: serializer.serialize(v) for k, v in user_item.items()}
-    ddb.meta.client.transact_write_items(
+    ddb_client.transact_write_items(
         TransactItems=[
             {
                 "Put": {
@@ -597,11 +616,12 @@ def register():
                 flash("Registration successful! You can now log in.", "success")
             return redirect(url_for("login"))
         except ClientError as exc:
-            code = exc.response.get("Error", {}).get("Code", "")
-            if code == "TransactionCanceledException":
+            if _is_duplicate_email_tx_error(exc):
                 flash("An account with this email address already exists.", "danger")
             else:
-                logger.error("DynamoDB error during register: %s", code)
+                code = exc.response.get("Error", {}).get("Code", "")
+                reasons = [r.get("Code") for r in exc.response.get("CancellationReasons", [])]
+                logger.error("DynamoDB error during register: %s reasons=%s", code, reasons)
                 flash(format_aws_error(exc), "danger")
         except (BotoCoreError, NoCredentialsError) as exc:
             logger.error("AWS error during register: %s", type(exc).__name__)
@@ -1477,8 +1497,7 @@ def init_admin_command(email: str, name: str, password: str) -> None:
         )
         click.echo(f"Created Admin user {user['user_id']} for {user['email']}.")
     except ClientError as exc:
-        code = exc.response.get("Error", {}).get("Code", "")
-        if code == "TransactionCanceledException":
+        if _is_duplicate_email_tx_error(exc):
             raise click.ClickException("An account with that email already exists.")
         raise click.ClickException(format_aws_error(exc))
 
