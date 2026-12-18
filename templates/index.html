@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="card" style="background: linear-gradient(135deg, #1e3a5f 0%, #2b4c7e 100%); color: #ffffff; border: none;">
+  <h1 style="margin-top:0; font-size:1.9rem;">TailorBooking Cloud Platform</h1>
+  <p style="max-width:760px; color:#e2e8f0; margin-bottom:1.25rem;">
+    Book bespoke stitching and alteration appointments, maintain digital body measurement profiles,
+    schedule doorstep pickup and delivery dates, and receive automated Amazon SNS status notifications.
+  </p>
+  <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+    {% if current_user %}
+      {% if current_user.role == 'customer' %}
+        <a class="btn btn-accent" href="{{ url_for('customer_dashboard') }}">Go to Customer Dashboard</a>
+      {% elif current_user.role == 'tailor' %}
+        <a class="btn btn-accent" href="{{ url_for('tailor_dashboard') }}">Go to Tailor Dashboard</a>
+      {% elif current_user.role == 'admin' %}
+        <a class="btn btn-accent" href="{{ url_for('admin_dashboard') }}">Go to Admin Dashboard</a>
+      {% endif %}
+    {% else %}
+      <a class="btn btn-accent" href="{{ url_for('register') }}">Create Account</a>
+      <a class="btn" style="background:#ffffff;color:#1e3a5f;" href="{{ url_for('login') }}">Sign In</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Tailoring Services</h2>
+    <ul style="padding-left:1.2rem; margin:0;">
+      <li><strong>Custom Stitching:</strong> Made-to-measure suits, shirts, dresses, and ethnic wear using your saved measurements.</li>
+      <li><strong>Alteration:</strong> Hemming, waist adjustments, sleeve resizing, and tailored fits.</li>
+      <li><strong>Bridal &amp; Formal:</strong> Multi-stage fittings with dedicated tailor notes and tracking.</li>
+      <li><strong>Express Repair:</strong> Fast zipper, seam, and button repairs with scheduled pickup and delivery.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Role Workflows</h2>
+    <ul style="padding-left:1.2rem; margin:0;">
+      <li><strong>Customers:</strong> Manage measurements (`in`/`cm`), book conflict-checked appointment slots, schedule pickup &amp; delivery, track progress, and raise feedback or escalations.</li>
+      <li><strong>Tailors:</strong> View assigned orders, inspect linked customer measurements &amp; preferences, and update progress milestones.</li>
+      <li><strong>Administrators:</strong> Approve tailor registrations, assign tailors to bookings, monitor schedules, resolve escalations, and verify Amazon SNS notifications.</li>
+    </ul>
+  </section>
+</div>
+
+<section class="card">
+  <h3>AWS Cloud Architecture Stack</h3>
+  <div class="grid-3">
+    <div class="stat-box">
+      <div class="label">Compute &amp; WSGI</div>
+      <div class="value" style="font-size:1.1rem;">Amazon EC2 + Gunicorn</div>
+      <p class="muted" style="margin-bottom:0;">Hosts Python/Flask behind systemd with IAM Instance Profile credentials.</p>
+    </div>
+    <div class="stat-box">
+      <div class="label">NoSQL Persistence</div>
+      <div class="value" style="font-size:1.1rem;">Amazon DynamoDB</div>
+      <p class="muted" style="margin-bottom:0;">4 On-Demand tables with GSIs, pagination, and conditional writes.</p>
+    </div>
+    <div class="stat-box">
+      <div class="label">Messaging &amp; Security</div>
+      <div class="value" style="font-size:1.1rem;">Amazon SNS + IAM</div>
+      <p class="muted" style="margin-bottom:0;">Least-privilege IAM role and sanitized SNS booking notifications.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

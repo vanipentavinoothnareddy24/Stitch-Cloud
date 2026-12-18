@@ -1,0 +1,26 @@
+# Environments & secrets
+.env
+*.env
+!/.env.example
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs & local test artifacts
+*.log
+local_db.json
+local_db.json.tmp
+.pytest_cache/
+htmlcov/
+.coverage

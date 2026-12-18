@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Customer Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid-3" style="margin-bottom:1.25rem;">
+  <div class="stat-box">
+    <div class="label">My Total Orders</div>
+    <div class="value">{{ orders|length }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Saved Measurement Profiles</div>
+    <div class="value">{{ measurements|length }}</div>
+    <a href="{{ url_for('customer_measurements') }}" class="btn btn-sm btn-outline" style="margin-top:0.5rem;">Manage Measurements</a>
+  </div>
+  <div class="stat-box">
+    <div class="label">Support &amp; Reviews</div>
+    <div class="value" style="font-size:1.1rem; margin-top:0.45rem;">Feedback &amp; Escalations</div>
+    <a href="{{ url_for('customer_feedback') }}" class="btn btn-sm btn-outline" style="margin-top:0.5rem;">Open Feedback Center</a>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Book Stitching / Alteration Appointment &amp; Delivery</h2>
+  <p class="muted">
+    Appointment slots are validated against conflicts. Saving a booking writes to Amazon DynamoDB and publishes a sanitized confirmation to Amazon SNS.
+  </p>
+
+  <form method="post" action="{{ url_for('create_order') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="service_type">Service Type</label>
+        <select id="service_type" name="service_type" required>
+          {% for svc in service_types %}
+            <option value="{{ svc }}">{{ svc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="garment_type">Garment Type</label>
+        <input id="garment_type" name="garment_type" type="text" required minlength="2" maxlength="80" placeholder="e.g., Three-Piece Suit, Silk Dress, Trousers">
+      </div>
+
+      <div class="form-group">
+        <label for="measurement_id">Measurement Profile (Optional)</label>
+        <select id="measurement_id" name="measurement_id">
+          <option value="">-- Measure at Appointment / None --</option>
+          {% for m in measurements %}
+            <option value="{{ m.measurement_id }}">{{ m.profile_name }} ({{ m.unit }}) — Chest {{ m.chest }}, Waist {{ m.waist }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="tailor_id">Preferred Approved Tailor (Optional)</label>
+        <select id="tailor_id" name="tailor_id">
+          <option value="UNASSIGNED">-- Let Admin Assign Available Tailor --</option>
+          {% for t in approved_tailors %}
+            <option value="{{ t.user_id }}">{{ t.full_name }} ({{ t.specialty }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="appointment_date">Appointment Date</label>
+        <input id="appointment_date" name="appointment_date" type="date" required min="{{ today_str }}" value="{{ today_str }}">
+      </div>
+
+      <div class="form-group">
+        <label for="appointment_slot">Appointment Time Slot</label>
+        <select id="appointment_slot" name="appointment_slot" required>
+          {% for slot in time_slots %}
+            <option value="{{ slot }}">{{ slot }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="pickup_date">Scheduled Garment Pickup Date</label>
+        <input id="pickup_date" name="pickup_date" type="date" required min="{{ today_str }}" value="{{ today_str }}">
+      </div>
+
+      <div class="form-group">
+        <label for="delivery_date">Scheduled Delivery Date</label>
+        <input id="delivery_date" name="delivery_date" type="date" required min="{{ today_str }}" value="{{ today_str }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="delivery_address">Pickup / Delivery Address</label>
+      <input id="delivery_address" name="delivery_address" type="text" required minlength="5" maxlength="250" placeholder="100 Sample Street, Apt 2B, City">
+    </div>
+
+    <div class="form-group">
+      <label for="preferences">Styling &amp; Fitting Preferences</label>
+      <textarea id="preferences" name="preferences" rows="2" maxlength="400" placeholder="Fabric notes, collar style, hem allowance, or fitting preferences"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-accent">Confirm Booking &amp; Schedule Delivery</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>My Orders &amp; Delivery Tracking</h2>
+  {% if orders %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Service &amp; Garment</th>
+            <th>Appointment</th>
+            <th>Pickup / Delivery</th>
+            <th>Assigned Tailor</th>
+            <th>Status</th>
+            <th>SNS Notification</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td><strong>{{ o.order_id }}</strong></td>
+              <td>
+                {{ o.service_type }}<br>
+                <span class="muted">{{ o.garment_type }}</span>
+                {% if o.preferences %}
+                  <br><span class="muted">Pref: {{ o.preferences }}</span>
+                {% endif %}
+                {% if o.tailor_notes %}
+                  <br><span class="muted">Tailor Note: {{ o.tailor_notes }}</span>
+                {% endif %}
+              </td>
+              <td>{{ o.appointment_date }}<br><span class="muted">{{ o.appointment_slot }}</span></td>
+              <td>Pickup: {{ o.pickup_date }}<br>Delivery: {{ o.delivery_date }}</td>
+              <td>{{ o.tailor_name }}</td>
+              <td><span class="badge badge-{{ o.status|replace(' ', '-') }}">{{ o.status }}</span></td>
+              <td class="muted">{{ o.sns_status }}<br>ID: {{ o.sns_message_id }}</td>
+              <td>
+                {% if o.status in ['Pending', 'Assigned'] %}
+                  <form method="post" action="{{ url_for('cancel_order', order_id=o.order_id) }}" onsubmit="return confirm('Cancel order {{ o.order_id }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                  </form>
+                {% else %}
+                  <span class="muted">--</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No orders yet. Use the form above to schedule your first tailoring appointment.</p>
+  {% endif %}
+</section>
+{% endblock %}

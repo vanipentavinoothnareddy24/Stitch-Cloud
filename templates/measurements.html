@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}My Measurements{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <h2 style="margin:0;">Customer Measurement Management</h2>
+    <a href="{{ url_for('customer_dashboard') }}" class="btn btn-sm btn-outline">&larr; Back to Dashboard</a>
+  </div>
+  <p class="muted">Save reusable measurement profiles in inches (`in`) or centimeters (`cm`) for faster appointment booking.</p>
+
+  <form method="post" action="{{ url_for('customer_measurements') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="profile_name">Profile Name</label>
+        <input id="profile_name" name="profile_name" type="text" required minlength="2" maxlength="60" placeholder="e.g., Business Suit Profile">
+      </div>
+      <div class="form-group">
+        <label for="unit">Measurement Unit</label>
+        <select id="unit" name="unit" required>
+          <option value="in">Inches (in)</option>
+          <option value="cm">Centimeters (cm)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="chest">Chest</label>
+        <input id="chest" name="chest" type="number" step="0.01" min="0.1" max="300" required placeholder="38.5">
+      </div>
+      <div class="form-group">
+        <label for="waist">Waist</label>
+        <input id="waist" name="waist" type="number" step="0.01" min="0.1" max="300" required placeholder="32.0">
+      </div>
+      <div class="form-group">
+        <label for="hips">Hips</label>
+        <input id="hips" name="hips" type="number" step="0.01" min="0.1" max="300" required placeholder="39.0">
+      </div>
+      <div class="form-group">
+        <label for="shoulder">Shoulder</label>
+        <input id="shoulder" name="shoulder" type="number" step="0.01" min="0.1" max="300" required placeholder="17.5">
+      </div>
+      <div class="form-group">
+        <label for="sleeve_length">Sleeve Length</label>
+        <input id="sleeve_length" name="sleeve_length" type="number" step="0.01" min="0.1" max="300" required placeholder="24.5">
+      </div>
+      <div class="form-group">
+        <label for="inseam">Inseam</label>
+        <input id="inseam" name="inseam" type="number" step="0.01" min="0.1" max="300" required placeholder="31.0">
+      </div>
+      <div class="form-group">
+        <label for="neck">Neck</label>
+        <input id="neck" name="neck" type="number" step="0.01" min="0.1" max="300" required placeholder="15.5">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="notes">Fit Notes (Optional)</label>
+      <input id="notes" name="notes" type="text" maxlength="300" placeholder="e.g., Prefer tapered trouser leg">
+    </div>
+
+    <button type="submit" class="btn btn-accent">Save Measurement Profile</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Saved Measurement Profiles ({{ profiles|length }})</h2>
+  {% if profiles %}
+    {% for p in profiles %}
+      <div style="border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:1rem; background:#fcfcfb;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+          <strong>{{ p.profile_name }} ({{ p.measurement_id }}) &middot; Unit: {{ p.unit }}</strong>
+          <form method="post" action="{{ url_for('customer_measurements') }}" onsubmit="return confirm('Delete measurement profile {{ p.profile_name }}?');" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="measurement_id" value="{{ p.measurement_id }}">
+            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+          </form>
+        </div>
+
+        <form method="post" action="{{ url_for('customer_measurements') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update">
+          <input type="hidden" name="measurement_id" value="{{ p.measurement_id }}">
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="pn-{{ p.measurement_id }}">Profile Name</label>
+              <input id="pn-{{ p.measurement_id }}" name="profile_name" type="text" required value="{{ p.profile_name }}">
+            </div>
+            <div class="form-group">
+              <label for="u-{{ p.measurement_id }}">Unit</label>
+              <select id="u-{{ p.measurement_id }}" name="unit" required>
+                <option value="in" {% if p.unit == 'in' %}selected{% endif %}>in</option>
+                <option value="cm" {% if p.unit == 'cm' %}selected{% endif %}>cm</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="c-{{ p.measurement_id }}">Chest</label>
+              <input id="c-{{ p.measurement_id }}" name="chest" type="number" step="0.01" min="0.1" max="300" required value="{{ p.chest }}">
+            </div>
+            <div class="form-group">
+              <label for="w-{{ p.measurement_id }}">Waist</label>
+              <input id="w-{{ p.measurement_id }}" name="waist" type="number" step="0.01" min="0.1" max="300" required value="{{ p.waist }}">
+            </div>
+            <div class="form-group">
+              <label for="h-{{ p.measurement_id }}">Hips</label>
+              <input id="h-{{ p.measurement_id }}" name="hips" type="number" step="0.01" min="0.1" max="300" required value="{{ p.hips }}">
+            </div>
+            <div class="form-group">
+              <label for="sh-{{ p.measurement_id }}">Shoulder</label>
+              <input id="sh-{{ p.measurement_id }}" name="shoulder" type="number" step="0.01" min="0.1" max="300" required value="{{ p.shoulder }}">
+            </div>
+            <div class="form-group">
+              <label for="sl-{{ p.measurement_id }}">Sleeve</label>
+              <input id="sl-{{ p.measurement_id }}" name="sleeve_length" type="number" step="0.01" min="0.1" max="300" required value="{{ p.sleeve_length }}">
+            </div>
+            <div class="form-group">
+              <label for="ins-{{ p.measurement_id }}">Inseam</label>
+              <input id="ins-{{ p.measurement_id }}" name="inseam" type="number" step="0.01" min="0.1" max="300" required value="{{ p.inseam }}">
+            </div>
+            <div class="form-group">
+              <label for="n-{{ p.measurement_id }}">Neck</label>
+              <input id="n-{{ p.measurement_id }}" name="neck" type="number" step="0.01" min="0.1" max="300" required value="{{ p.neck }}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="nt-{{ p.measurement_id }}">Notes</label>
+            <input id="nt-{{ p.measurement_id }}" name="notes" type="text" maxlength="300" value="{{ p.notes }}">
+          </div>
+          <button type="submit" class="btn btn-sm">Update Profile</button>
+        </form>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">You have not saved any measurement profiles yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

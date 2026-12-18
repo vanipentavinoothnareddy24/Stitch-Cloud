@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid-3" style="margin-bottom:1.25rem;">
+  <div class="stat-box">
+    <div class="label">Registered Tailors</div>
+    <div class="value">{{ tailors|length }}</div>
+    <span class="muted">Approved: {{ approved_tailors|length }}</span>
+  </div>
+  <div class="stat-box">
+    <div class="label">Visible Orders</div>
+    <div class="value">{{ orders|length }}</div>
+    <span class="muted">Filter: {{ status_filter }}</span>
+  </div>
+  <div class="stat-box">
+    <div class="label">AWS Region &amp; SNS</div>
+    <div class="value" style="font-size:1.05rem; margin-top:0.3rem;">{{ aws_region }} &middot; {{ 'SNS Ready' if sns_configured else 'SNS Unset' }}</div>
+    <form method="post" action="{{ url_for('admin_sns_test') }}" style="margin-top:0.5rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-accent">Send Test SNS Notification</button>
+    </form>
+  </div>
+</div>
+
+<section class="card">
+  <h2>1. Tailor Registration Approvals</h2>
+  {% if tailors %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tailor ID</th>
+            <th>Name &amp; Contact</th>
+            <th>Specialty</th>
+            <th>Experience</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tailors %}
+            <tr>
+              <td>{{ t.user_id }}</td>
+              <td><strong>{{ t.full_name }}</strong><br><span class="muted">{{ t.email }} &middot; {{ t.phone }}</span></td>
+              <td>{{ t.specialty }}</td>
+              <td>{{ t.experience_years }} yrs</td>
+              <td><span class="badge badge-{{ t.approval_status }}">{{ t.approval_status }}</span></td>
+              <td>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                  <form method="post" action="{{ url_for('admin_decide_tailor', tailor_id=t.user_id) }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="decision" value="Approved">
+                    <button type="submit" class="btn btn-sm">Approve</button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_decide_tailor', tailor_id=t.user_id) }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="decision" value="Rejected">
+                    <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No tailor registrations found.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.9rem;">
+    <h2 style="margin:0;">2. Bookings, Tailor Assignment &amp; Delivery Monitoring</h2>
+    <form method="get" action="{{ url_for('admin_dashboard') }}" style="display:flex; gap:0.5rem; align-items:center;">
+      <label for="status_filter" style="margin:0;">Status:</label>
+      <select id="status_filter" name="status" style="width:auto;" onchange="this.form.submit()">
+        <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All</option>
+        {% for st in order_statuses %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if orders %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer &amp; Service</th>
+            <th>Appointment</th>
+            <th>Assign Tailor / Status / Dates</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td>
+                <strong>{{ o.order_id }}</strong><br>
+                <span class="badge badge-{{ o.status|replace(' ', '-') }}">{{ o.status }}</span>
+              </td>
+              <td>
+                {{ o.customer_name }}<br>
+                <span class="muted">{{ o.service_type }} — {{ o.garment_type }}</span><br>
+                <span class="muted">Address: {{ o.delivery_address }}</span>
+              </td>
+              <td>
+                {{ o.appointment_date }}<br>
+                <span class="muted">{{ o.appointment_slot }}</span>
+              </td>
+              <td>
+                <form method="post" action="{{ url_for('admin_manage_order', order_id=o.order_id) }}" style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="tailor_id" aria-label="Assign Tailor for {{ o.order_id }}" style="width:auto; min-width:160px;">
+                    <option value="UNASSIGNED">-- Unassigned --</option>
+                    {% for t in approved_tailors %}
+                      <option value="{{ t.user_id }}" {% if o.tailor_id == t.user_id %}selected{% endif %}>{{ t.full_name }}</option>
+                    {% endfor %}
+                  </select>
+                  <select name="status" aria-label="Status for {{ o.order_id }}" style="width:auto;">
+                    {% for st in order_statuses %}
+                      <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                  <input name="pickup_date" type="date" aria-label="Pickup date for {{ o.order_id }}" value="{{ o.pickup_date }}" style="width:auto;">
+                  <input name="delivery_date" type="date" aria-label="Delivery date for {{ o.order_id }}" value="{{ o.delivery_date }}" style="width:auto;">
+                  <button type="submit" class="btn btn-sm btn-accent">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No orders match the current filter.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>3. Customer Feedback &amp; Escalations</h2>
+  {% if feedback_entries %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID / Order</th>
+            <th>Customer</th>
+            <th>Type &amp; Rating</th>
+            <th>Details</th>
+            <th>Resolution</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in feedback_entries %}
+            <tr>
+              <td><strong>{{ f.feedback_id }}</strong><br><span class="muted">{{ f.order_id }}</span></td>
+              <td>{{ f.customer_name }}</td>
+              <td>
+                {{ f.entry_type }} ({{ f.rating }}/5)<br>
+                <span class="badge badge-{{ f.escalation_status|replace(' ', '-') }}">{{ f.escalation_status }}</span>
+              </td>
+              <td><strong>{{ f.subject }}</strong><br><span class="muted">{{ f.message }}</span></td>
+              <td>
+                <form method="post" action="{{ url_for('admin_resolve_feedback', feedback_id=f.feedback_id) }}" style="display:flex; flex-direction:column; gap:0.4rem; min-width:220px;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="escalation_status" aria-label="Escalation status for {{ f.feedback_id }}">
+                    {% if f.entry_type == 'Feedback' %}
+                      <option value="N/A" {% if f.escalation_status == 'N/A' %}selected{% endif %}>N/A (Reviewed Feedback)</option>
+                    {% endif %}
+                    {% for es in escalation_statuses %}
+                      <option value="{{ es }}" {% if f.escalation_status == es %}selected{% endif %}>{{ es }}</option>
+                    {% endfor %}
+                  </select>
+                  <input name="admin_response" type="text" required minlength="3" maxlength="500" value="{{ f.admin_response }}" placeholder="Enter resolution note">
+                  <button type="submit" class="btn btn-sm">Save Response</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No customer feedback or escalations recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

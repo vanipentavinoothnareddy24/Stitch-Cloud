@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Feedback &amp; Escalations{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <h2 style="margin:0;">Submit Order Feedback or Escalation</h2>
+    <a href="{{ url_for('customer_dashboard') }}" class="btn btn-sm btn-outline">&larr; Back to Dashboard</a>
+  </div>
+  <p class="muted">Share tailoring quality feedback or open an escalation if an order requires administrator attention.</p>
+
+  {% if orders %}
+    <form method="post" action="{{ url_for('customer_feedback') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="order_id">Related Order</label>
+          <select id="order_id" name="order_id" required>
+            {% for o in orders %}
+              <option value="{{ o.order_id }}">{{ o.order_id }} — {{ o.service_type }} ({{ o.garment_type }}) [{{ o.status }}]</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="entry_type">Submission Type</label>
+          <select id="entry_type" name="entry_type" required>
+            <option value="Feedback">Feedback (Review / Suggestion)</option>
+            <option value="Escalation">Escalation (Delay / Fitting Issue)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="rating">Service Rating (1–5)</label>
+          <select id="rating" name="rating" required>
+            <option value="5">5 — Excellent</option>
+            <option value="4">4 — Good</option>
+            <option value="3">3 — Satisfactory</option>
+            <option value="2">2 — Needs Improvement</option>
+            <option value="1">1 — Poor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="subject">Subject</label>
+        <input id="subject" name="subject" type="text" required minlength="3" maxlength="100" placeholder="e.g., Timely fitting or sleeve adjustment request">
+      </div>
+
+      <div class="form-group">
+        <label for="message">Details</label>
+        <textarea id="message" name="message" rows="3" required minlength="5" maxlength="600" placeholder="Describe your experience or issue clearly"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-accent">Submit Entry</button>
+    </form>
+  {% else %}
+    <p class="muted">Create at least one tailoring order before submitting feedback or escalations.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>My Submitted Feedback &amp; Escalations</h2>
+  {% if entries %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Order</th>
+            <th>Type</th>
+            <th>Rating</th>
+            <th>Subject &amp; Message</th>
+            <th>Escalation Status</th>
+            <th>Admin Response</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in entries %}
+            <tr>
+              <td>{{ e.feedback_id }}</td>
+              <td>{{ e.order_id }}</td>
+              <td><strong>{{ e.entry_type }}</strong></td>
+              <td>{{ e.rating }}/5</td>
+              <td><strong>{{ e.subject }}</strong><br><span class="muted">{{ e.message }}</span></td>
+              <td><span class="badge badge-{{ e.escalation_status|replace(' ', '-') }}">{{ e.escalation_status }}</span></td>
+              <td>{{ e.admin_response or 'Awaiting review' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No feedback or escalations submitted yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

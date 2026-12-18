@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:560px; margin:0 auto;">
+  <h2>Create TailorBooking Account</h2>
+  <p class="muted">
+    Customer and Tailor accounts are active immediately upon registration.
+  </p>
+
+  <form method="post" action="{{ url_for('register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label for="role">Account Role</label>
+      <select id="role" name="role" required onchange="toggleTailorFields()">
+        <option value="customer">Customer (Book appointments &amp; manage measurements)</option>
+        <option value="tailor">Tailor (Manage assigned orders &amp; progress)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="full_name">Full Name</label>
+      <input id="full_name" name="full_name" type="text" required minlength="2" maxlength="80" placeholder="e.g., Amina Patel">
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input id="email" name="email" type="email" required placeholder="you@example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Contact Phone</label>
+      <input id="phone" name="phone" type="text" required minlength="7" maxlength="20" placeholder="555-0199">
+    </div>
+
+    <div id="tailor-fields" style="display:none; background:#f8fafc; padding:0.9rem; border-radius:8px; border:1px solid var(--border); margin-bottom:1rem;">
+      <div class="form-group">
+        <label for="specialty">Tailoring Specialty</label>
+        <input id="specialty" name="specialty" type="text" maxlength="100" placeholder="e.g., Formal Suits &amp; Alterations">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="experience_years">Years of Experience</label>
+        <input id="experience_years" name="experience_years" type="number" min="0" max="70" value="2">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password (minimum 8 characters)</label>
+      <input id="password" name="password" type="password" required minlength="8">
+    </div>
+
+    <div class="form-group">
+      <label for="confirm_password">Confirm Password</label>
+      <input id="confirm_password" name="confirm_password" type="password" required minlength="8">
+    </div>
+
+    <button type="submit" class="btn btn-accent" style="width:100%;">Register Account</button>
+  </form>
+
+  <p class="muted" style="margin-top:1rem; margin-bottom:0; text-align:center;">
+    Already registered? <a href="{{ url_for('login') }}">Sign in here</a>.
+  </p>
+</div>
+
+<script>
+  function toggleTailorFields() {
+    var role = document.getElementById("role").value;
+    var box = document.getElementById("tailor-fields");
+    var spec = document.getElementById("specialty");
+    if (role === "tailor") {
+      box.style.display = "block";
+      spec.required = true;
+    } else {
+      box.style.display = "none";
+      spec.required = false;
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Tailor Dashboard{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <h2 style="margin:0;">Tailor Workbench</h2>
+    <span class="badge badge-{{ approval_status }}">Account Status: {{ approval_status }}</span>
+  </div>
+
+  {% if approval_status != 'Approved' %}
+    <div class="alert alert-warning" style="margin-top:1rem; margin-bottom:0;">
+      Your tailor registration is currently <strong>{{ approval_status }}</strong>.
+      An Administrator must approve your profile before orders can be assigned to you.
+    </div>
+  {% else %}
+    <p class="muted" style="margin-bottom:0;">
+      Review your assigned orders, inspect linked customer measurements and preferences, and advance order progress milestones.
+    </p>
+  {% endif %}
+</section>
+
+{% if approval_status == 'Approved' %}
+  <section class="card">
+    <h2>Assigned Orders ({{ orders|length }})</h2>
+    {% if orders %}
+      {% for o in orders %}
+        {% set msr = linked_measurements.get(o.order_id) %}
+        {% set next_options = transitions.get(o.status, []) %}
+        <div style="border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:1rem; background:#fcfcfb;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+            <div>
+              <strong>{{ o.order_id }}</strong> &middot; {{ o.service_type }} ({{ o.garment_type }})
+            </div>
+            <span class="badge badge-{{ o.status|replace(' ', '-') }}">{{ o.status }}</span>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:0.75rem;">
+            <div>
+              <p class="muted" style="margin:0.2rem 0;"><strong>Customer:</strong> {{ o.customer_name }}</p>
+              <p class="muted" style="margin:0.2rem 0;"><strong>Appointment:</strong> {{ o.appointment_date }} ({{ o.appointment_slot }})</p>
+              <p class="muted" style="margin:0.2rem 0;"><strong>Pickup / Delivery:</strong> {{ o.pickup_date }} / {{ o.delivery_date }}</p>
+              <p class="muted" style="margin:0.2rem 0;"><strong>Customer Preferences:</strong> {{ o.preferences or 'None specified' }}</p>
+            </div>
+            <div>
+              {% if msr %}
+                <div style="background:var(--surface-alt); padding:0.7rem; border-radius:6px; font-size:0.86rem;">
+                  <strong>Linked Measurements ({{ msr.profile_name }} — {{ msr.unit }})</strong><br>
+                  Chest: {{ msr.chest }} | Waist: {{ msr.waist }} | Hips: {{ msr.hips }}<br>
+                  Shoulder: {{ msr.shoulder }} | Sleeve: {{ msr.sleeve_length }} | Inseam: {{ msr.inseam }} | Neck: {{ msr.neck }}
+                  {% if msr.notes %}<br><span class="muted">Fit Note: {{ msr.notes }}</span>{% endif %}
+                </div>
+              {% else %}
+                <div class="muted" style="background:var(--surface-alt); padding:0.7rem; border-radius:6px; font-size:0.86rem;">
+                  No pre-saved measurement profile attached (measure at fitting appointment).
+                </div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if o.status in ['Completed', 'Cancelled'] %}
+            <p class="muted" style="margin:0;">Order is finalized ({{ o.status }}). Notes: {{ o.tailor_notes or 'None' }}</p>
+          {% else %}
+            <form method="post" action="{{ url_for('tailor_update_order', order_id=o.order_id) }}" class="grid-3" style="align-items:end;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="st-{{ o.order_id }}">Progress Status</label>
+                <select id="st-{{ o.order_id }}" name="status" required>
+                  <option value="{{ o.status }}">{{ o.status }} (Keep Current)</option>
+                  {% for nxt in next_options %}
+                    <option value="{{ nxt }}">Advance to: {{ nxt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="tn-{{ o.order_id }}">Tailor Progress Notes</label>
+                <input id="tn-{{ o.order_id }}" name="tailor_notes" type="text" maxlength="400" value="{{ o.tailor_notes }}" placeholder="Cutting complete, ready for first fitting">
+              </div>
+              <div>
+                <button type="submit" class="btn btn-accent" style="width:100%;">Update Progress</button>
+              </div>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No orders are currently assigned to you.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}
