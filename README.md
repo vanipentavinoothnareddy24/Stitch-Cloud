@@ -9,6 +9,7 @@ It also includes an automatic **Local Development Mode** (`local_aws_mock.py`) s
 ## Table of Contents
 
 - [Key Features](#key-features)
+- [Live Deployment Details](#live-deployment-details)
 - [Architecture & Tech Stack](#architecture--tech-stack)
 - [Project Structure](#project-structure)
 - [Quick Start (Local Development)](#quick-start-local-development)
@@ -41,6 +42,24 @@ It also includes an automatic **Local Development Mode** (`local_aws_mock.py`) s
 - **Operations Dashboard:** Monitor registered tailors, filter orders by status, assign or reassign tailors, and adjust pickup/delivery dates.
 - **Escalation Resolution:** Review customer feedback and resolve open escalations with response notes.
 - **SNS Verification:** Trigger live Amazon SNS test notifications directly from the Admin Dashboard.
+
+---
+
+## Live Deployment Details
+
+**Stitch-Cloud** is deployed and running live on AWS (`ap-southeast-2`):
+
+| Component | Deployment Configuration |
+|---|---|
+| **Live Application URL** | `http://3.26.60.8:5000` |
+| **Health Check Endpoint** | `http://3.26.60.8:5000/health` |
+| **AWS Region** | `ap-southeast-2` (Asia Pacific — Sydney) |
+| **Compute & Server** | Amazon EC2 (`TailorBooking-Server`, Amazon Linux 2023) |
+| **WSGI & Process Manager** | Gunicorn (`--workers 2 --worker-class gthread --threads 8 --timeout 60`) managed by `systemd` (`tailorbooking.service`) |
+| **Database** | Amazon DynamoDB (`PAY_PER_REQUEST`): `TailorBooking_Users`, `TailorBooking_Measurements`, `TailorBooking_Orders`, `TailorBooking_Feedback` |
+| **Notifications** | Amazon SNS Standard Topic (`TailorBooking-Notifications`) with confirmed email subscription |
+| **Access Control** | AWS IAM Role (`TailorBooking-EC2-Role`) via IMDSv2 + least-privilege `TailorBooking-AppPolicy` (no hardcoded credentials) |
+| **Security Group** | `TailorBooking-SG` (Inbound TCP `22` & `5000`) |
 
 ---
 
@@ -141,7 +160,7 @@ Open **`http://127.0.0.1:5000`** in your browser and check **`http://127.0.0.1:5
 
 ## AWS Infrastructure Setup
 
-Use **`us-east-1` (US East — N. Virginia)** unless you update `AWS_REGION` across your environment and IAM policies.
+Use **`us-east-1` (US East — N. Virginia)** or your chosen Region (this deployment uses **`ap-southeast-2`**) consistently across `AWS_REGION`, DynamoDB, SNS, EC2, and IAM policies.
 
 ### 1. Amazon DynamoDB Tables & GSIs
 
@@ -261,7 +280,7 @@ Wait until all four tables show **Active**.
    Group=ec2-user
    WorkingDirectory=/home/ec2-user/Stitch-Cloud
    EnvironmentFile=/etc/tailorbooking.env
-   ExecStart=/home/ec2-user/Stitch-Cloud/venv/bin/gunicorn --workers 2 --bind 0.0.0.0:5000 app:app
+   ExecStart=/home/ec2-user/Stitch-Cloud/venv/bin/gunicorn --workers 2 --worker-class gthread --threads 8 --timeout 60 --bind 0.0.0.0:5000 app:app
    Restart=always
    RestartSec=5
 
