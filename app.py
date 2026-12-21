@@ -841,9 +841,9 @@ def create_order():
         now_iso = utc_now_iso()
 
         # Publish sanitized confirmation to Amazon SNS (no private address/phone/measurements)
-        sns_subject = f"TailorBooking Confirmation: {order_id}"
+        sns_subject = f"Stitch Cloud Confirmation: {order_id}"
         sns_message = (
-            f"TailorBooking Order Notification\n"
+            f"Stitch Cloud Order Notification\n"
             f"Order ID: {order_id}\n"
             f"Service: {service_type} ({garment_type})\n"
             f"Appointment: {appointment_date_str} at {appointment_slot}\n"
@@ -1219,7 +1219,7 @@ def tailor_update_order(order_id: str):
         # Publish SNS notification when garment reaches milestone status
         if new_status in ("Ready for Pickup", "Out for Delivery", "Completed"):
             publish_sns_notification(
-                subject=f"TailorBooking Update: {order_id} ({new_status})",
+                subject=f"Stitch Cloud Update: {order_id} ({new_status})",
                 message=(
                     f"Order ID: {order_id}\n"
                     f"Service: {order.get('service_type')} ({order.get('garment_type')})\n"
@@ -1408,9 +1408,9 @@ def admin_resolve_feedback(feedback_id: str):
 @role_required("admin")
 def admin_sns_test():
     ok, msg_id, status_msg = publish_sns_notification(
-        subject="TailorBooking Admin Verification Test",
+        subject="Stitch Cloud Admin Verification Test",
         message=(
-            "This is a sanitized verification test from the TailorBooking Admin Dashboard.\n"
+            "This is a sanitized verification test from the Stitch Cloud Admin Dashboard.\n"
             f"Timestamp (UTC): {utc_now_iso()}\n"
             "No customer PII is included in SNS topic broadcasts.\n"
         ),
@@ -1470,7 +1470,7 @@ def internal_error(error):
 # ---------------------------------------------------------------------------
 @app.cli.command("init-admin")
 @click.option("--email", envvar="ADMIN_EMAIL", prompt="Admin email")
-@click.option("--name", envvar="ADMIN_NAME", default="TailorBooking Admin", prompt="Admin full name")
+@click.option("--name", envvar="ADMIN_NAME", default="Stitch Cloud Admin", prompt="Admin full name")
 @click.option(
     "--password",
     envvar="ADMIN_PASSWORD",

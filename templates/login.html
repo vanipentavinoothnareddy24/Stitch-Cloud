@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="card" style="max-width:460px; margin:0 auto;">
-  <h2>Sign In to TailorBooking</h2>
+  <h2>Sign In to Stitch Cloud</h2>
   <p class="muted">Enter your registered email and password to access your role dashboard.</p>
 
   <form method="post" action="{{ url_for('login') }}">
@@ -23,7 +23,7 @@
   </form>
 
   <p class="muted" style="margin-top:1rem; margin-bottom:0; text-align:center;">
-    New to TailorBooking? <a href="{{ url_for('register') }}">Create an account</a>.
+    New to Stitch Cloud? <a href="{{ url_for('register') }}">Create an account</a>.
   </p>
 </div>
 {% endblock %}

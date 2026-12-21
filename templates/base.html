@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}TailorBooking{% endblock %} — Cloud Tailoring System</title>
+  <title>{% block title %}Stitch Cloud{% endblock %} — Cloud Tailoring System</title>
   <style>
     :root {
       --bg: #f8f7f4;
@@ -290,7 +290,7 @@
 <body>
   <header class="navbar">
     <div class="nav-inner">
-      <a class="brand" href="{{ url_for('index') }}">Tailor<span>Booking</span></a>
+      <a class="brand" href="{{ url_for('index') }}">Stitch<span> Cloud</span></a>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="{{ url_for('index') }}">Home</a>
         {% if current_user %}
@@ -329,7 +329,7 @@
   </main>
 
   <footer>
-    TailorBooking &middot; Cloud-Based Tailoring Appointment, Order &amp; Delivery System &middot;
+    Stitch Cloud &middot; Cloud-Based Tailoring Appointment, Order &amp; Delivery System &middot;
     Powered by Flask, Amazon EC2, DynamoDB, IAM &amp; SNS &middot;
     <a href="{{ url_for('health') }}">System Health JSON</a>
   </footer>
